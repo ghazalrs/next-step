@@ -37,15 +37,15 @@ Phase 7 adds a local API key in `.env`. This phase makes sure git ignores `.env`
 
 ## Decisions
 
-| Decision | Choice | Reason |
-|---|---|---|
-| Scaffolding | `npm create tauri-app` (React + TS template), then trim | Gives the current official config. Trimming is less work and less config drift than setting it up by hand. |
-| Repo layout | Tauri app at the repo root; the proxy will get its own `proxy/` folder in phase 20 | The standard Tauri layout and the simplest option now. No workspace tooling is needed for one app. |
-| Rust install | rustup, stable channel, pinned in `rust-toolchain.toml` | The method Tauri recommends. The toolchain file keeps local and CI versions the same. |
-| Node version | Node 24, in `.nvmrc` | Matches the dev machine. CI reads the same file. |
-| App identifier | `com.nextstep.desktop` | Tauri requires a reverse-domain ID, and macOS ties permissions to it, so it should be stable from the start. It can still be changed before phase 4. |
-| Window | One window, title "Next Step", placeholder heading only | Phase 2 turns it into the panel, so it gets no styling work now. |
-| Prettier scope | The whole repo, including Markdown | One consistent format. The existing docs are reformatted once in this branch. |
-| Clippy | `-D warnings` | A clean baseline is cheapest to keep from day one. |
-| CI | GitHub Actions on `macos-latest`, running `npm run check` | macOS is the only target, and the checks protect every later phase. |
-| Release build | Checked by hand in this phase, not in CI | Proves the bundle works without adding a slow CI job. |
+| Decision       | Choice                                                                             | Reason                                                                                                                                               |
+| -------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scaffolding    | `npm create tauri-app` (React + TS template), then trim                            | Gives the current official config. Trimming is less work and less config drift than setting it up by hand.                                           |
+| Repo layout    | Tauri app at the repo root; the proxy will get its own `proxy/` folder in phase 20 | The standard Tauri layout and the simplest option now. No workspace tooling is needed for one app.                                                   |
+| Rust install   | rustup, stable channel, pinned in `rust-toolchain.toml`                            | The method Tauri recommends. The toolchain file keeps local and CI versions the same.                                                                |
+| Node version   | Node 24, in `.nvmrc`                                                               | Matches the dev machine. CI reads the same file.                                                                                                     |
+| App identifier | `com.nextstep.desktop`                                                             | Tauri requires a reverse-domain ID, and macOS ties permissions to it, so it should be stable from the start. It can still be changed before phase 4. |
+| Window         | One window, title "Next Step", placeholder heading only                            | Phase 2 turns it into the panel, so it gets no styling work now.                                                                                     |
+| Prettier scope | The whole repo, including Markdown                                                 | One consistent format. The existing docs are reformatted once in this branch.                                                                        |
+| Clippy         | `-D warnings`                                                                      | A clean baseline is cheapest to keep from day one.                                                                                                   |
+| CI             | GitHub Actions on `macos-latest`, running `npm run check`                          | macOS is the only target, and the checks protect every later phase.                                                                                  |
+| Release build  | Checked by hand in this phase, not in CI                                           | Proves the bundle works without adding a slow CI job.                                                                                                |
