@@ -74,17 +74,21 @@ Branch: `<branch>`
 Roadmap item: <roadmap text, if any>
 
 ## Context
+
 <what exists today, which project goals or conventions apply, relevant docs, what later work will need from this feature>
 
 ## In scope
+
 <bullets>
 
 ## Out of scope
+
 <bullets, naming the later work that covers them where known>
 
 ## Decisions
+
 | Decision | Choice | Reason |
-|---|---|---|
+| -------- | ------ | ------ |
 ```
 
 **`plan.md`**: a series of numbered task groups.
@@ -95,10 +99,12 @@ Roadmap item: <roadmap text, if any>
 See `requirements.md` for scope and decisions, and `validation.md` for the criteria to merge.
 
 ## 1. Prepare
+
 1. Confirm the current branch is `<branch>` and the working tree is clean.
 2. ...
 
 ## 2. <Group>
+
 1. ...
 ```
 
@@ -112,15 +118,19 @@ Keep groups small and in build order. Include task groups for tests (unit, integ
 This feature can be merged into `<default branch>` once every item below is true.
 
 ## Automated checks (each must exit 0)
+
 - [ ] <the project's lint, type-check, test, and build commands>
 
 ## Sanity checks
+
 <e.g. break a test on purpose, confirm it fails, revert>
 
 ## Manual checks
+
 <what to try by hand, if anything>
 
 ## Code review checklist
+
 - [ ] ...
 - [ ] Nothing out of scope was added.
 ```

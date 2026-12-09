@@ -6,7 +6,7 @@ The order to build Next Step in, as very small phases. Each phase should be a si
 
 Goal: a non-technical person changes their desktop wallpaper using only Next Step.
 
-- [ ] **1. Project scaffold.** Set up a Tauri 2 + React + TypeScript app that opens a window, with lint, format and test commands for both TypeScript and Rust. Ignore `.env` in git.
+- [x] **1. Project scaffold.** Set up a Tauri 2 + React + TypeScript app that opens a window, with lint, format and test commands for both TypeScript and Rust. Ignore `.env` in git.
 - [ ] **2. Floating panel.** A small, always-on-top panel at the side of the screen, with a text box for the user's goal. It has no behaviour yet.
 - [ ] **3. Click-through overlay.** A full-screen, transparent, click-through window that draws a test highlight at fixed coordinates, without blocking clicks underneath.
 - [ ] **4. Accessibility permission.** Detect whether the Accessibility permission is granted. If it isn't, explain why it's needed in plain language and open the right System Settings pane.
