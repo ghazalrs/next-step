@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+/*
+ * Theme tokens for the floating strip, from specs/design.md. The strip is always a dark,
+ * see-through tint with white text, whatever the system's light or dark mode, so it reads
+ * the same over any desktop. Components only use the token utilities (bg-strip,
+ * text-muted, h-button, ...), never raw values.
+ */
+:root {
+  color-scheme: dark;
+  --ns-strip: rgb(10 10 12 / 0.55);
+  --ns-strip-border: rgb(255 255 255 / 0.18);
+  --ns-text: #ffffff;
+  --ns-muted: rgb(255 255 255 / 0.8);
+  --ns-placeholder: rgb(255 255 255 / 0.6);
+  --ns-target: #ffc670;
+  --ns-primary: #ffffff;
+  --ns-on-primary: #0e0e10;
+  --ns-secondary: rgb(255 255 255 / 0.16);
+  --ns-secondary-hover: rgb(255 255 255 / 0.24);
+  --ns-focus: #ffc670;
+  --ns-watching: #4ade80;
+  --ns-off-track: #ffb547;
+  --ns-paused: #9ca3af;
+}
+
+/* macOS "Increase contrast": a stronger tint and border. */
+@media (prefers-contrast: more) {
+  :root {
+    --ns-strip: rgb(10 10 12 / 0.85);
+    --ns-strip-border: rgb(255 255 255 / 0.4);
+  }
+}
+
+@theme inline {
+  --color-strip: var(--ns-strip);
+  --color-strip-border: var(--ns-strip-border);
+  --color-text: var(--ns-text);
+  --color-muted: var(--ns-muted);
+  --color-placeholder: var(--ns-placeholder);
+  --color-target: var(--ns-target);
+  --color-primary: var(--ns-primary);
+  --color-on-primary: var(--ns-on-primary);
+  --color-secondary: var(--ns-secondary);
+  --color-secondary-hover: var(--ns-secondary-hover);
+  --color-focus: var(--ns-focus);
+  --color-watching: var(--ns-watching);
+  --color-off-track: var(--ns-off-track);
+  --color-paused: var(--ns-paused);
+}
+
+@theme {
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --text-sentence: 1rem; /* 16px, weight 500 */
+  --text-sentence--line-height: 1.4;
+  --text-button: 0.9375rem; /* 15px, weight 600 */
+  --text-button--line-height: 1;
+  --spacing-button: 2.5rem; /* 40px button height and icon button size */
+  --radius-strip: 26px;
+  --text-shadow-strip: 0 1px 2px rgb(0 0 0 / 0.45);
+
+  /* Working dots: each dot brightens in turn, a wave moving from the start. */
+  --animate-working-dot: working-dot 1.2s ease-in-out infinite;
+
+  @keyframes working-dot {
+    0%,
+    100% {
+      opacity: 0.3;
+    }
+    40% {
+      opacity: 1;
+    }
+  }
+}
+
+@layer base {
+  /* Transparent so the desktop shows through the strip's tinted surface. */
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    background: transparent;
+    overflow: hidden;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-text);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  input {
+    user-select: text;
+  }
+}

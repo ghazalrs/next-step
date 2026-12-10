@@ -4,16 +4,17 @@ The technologies Next Step is built with, and why. Use the latest stable version
 
 ## Desktop app
 
-| Layer                      | Choice                                                | Why                                                                                                                |
-| -------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| App shell                  | Tauri 2 (Rust)                                        | Small native binaries and direct access to OS APIs from Rust. Supports transparent, always-on-top windows.         |
-| Panel and overlay UI       | TypeScript + React                                    | The largest ecosystem and the most Tauri examples. Mature i18n and RTL libraries for later phases.                 |
-| Accessibility tree (macOS) | AX API, called from Rust                              | The main source of screen information. It is structured, precise and cheap, and it marks secure (password) fields. |
-| Screen capture             | `xcap` (Rust)                                         | Captures only the active window. Used as a fallback when the accessibility tree isn't enough.                      |
-| On-device OCR              | Apple Vision framework                                | Built into macOS and runs locally. Finds text to redact in screenshots.                                            |
-| PII detection              | Custom patterns, with Microsoft Presidio as an option | Card numbers, emails, phone numbers, government IDs, addresses and one-time codes.                                 |
-| Local storage              | SQLite                                                | Task history and settings only. Never screenshots.                                                                 |
-| Text-to-speech             | Built-in macOS speech                                 | Free, offline, and supports multiple languages.                                                                    |
+| Layer                      | Choice                                                                       | Why                                                                                                                |
+| -------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| App shell                  | Tauri 2 (Rust)                                                               | Small native binaries and direct access to OS APIs from Rust. Supports transparent, always-on-top windows.         |
+| Strip and overlay UI       | TypeScript + React                                                           | The largest ecosystem and the most Tauri examples. Mature i18n and RTL libraries for later phases.                 |
+| Styling                    | Tailwind CSS v4 (`@tailwindcss/vite`), with theme tokens in `src/styles.css` | Consistent spacing and type scales, built-in dark mode and right-to-left utilities.                                |
+| Accessibility tree (macOS) | AX API, called from Rust                                                     | The main source of screen information. It is structured, precise and cheap, and it marks secure (password) fields. |
+| Screen capture             | `xcap` (Rust)                                                                | Captures only the active window. Used as a fallback when the accessibility tree isn't enough.                      |
+| On-device OCR              | Apple Vision framework                                                       | Built into macOS and runs locally. Finds text to redact in screenshots.                                            |
+| PII detection              | Custom patterns, with Microsoft Presidio as an option                        | Card numbers, emails, phone numbers, government IDs, addresses and one-time codes.                                 |
+| Local storage              | SQLite                                                                       | Task history and settings only. Never screenshots.                                                                 |
+| Text-to-speech             | Built-in macOS speech                                                        | Free, offline, and supports multiple languages.                                                                    |
 
 ## AI
 
@@ -37,7 +38,8 @@ The proxy forwards sanitized requests to the model and stores nothing: no reques
 | -------------------------- | ---------------------------- |
 | Package manager            | npm                          |
 | TypeScript lint and format | ESLint + Prettier            |
-| TypeScript tests           | Vitest                       |
+| TypeScript tests           | Vitest + Testing Library     |
+| Accessibility checks       | `axe-core` in Vitest         |
 | Rust lint and format       | `cargo clippy` + `cargo fmt` |
 | Rust tests                 | `cargo test`                 |
 
