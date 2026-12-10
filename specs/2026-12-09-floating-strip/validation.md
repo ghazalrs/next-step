@@ -4,19 +4,19 @@ This feature can be merged into `main` once every item below is true.
 
 ## Automated checks (each must exit 0)
 
-- [ ] `npm ci`
-- [ ] `npm run check` (build, type-check, lint, format check, Vitest, `cargo fmt --check`, clippy with `-D warnings`, `cargo test`)
-- [ ] The GitHub Actions CI workflow passes on the pull request.
-- [ ] The Vitest strip tests and the axe checks for both states are among the passing tests.
-- [ ] The Rust tests for `strip_position` (1×, 2×, below the menu bar, narrow screen, multi-monitor offset) and the window config are among the passing tests.
+- [x] `npm ci`
+- [x] `npm run check` (build, type-check, lint, format check, Vitest, `cargo fmt --check`, clippy with `-D warnings`, `cargo test`)
+- [x] The GitHub Actions CI workflow passes on the pull request.
+- [x] The Vitest strip tests and the axe checks for both states are among the passing tests.
+- [x] The Rust tests for `strip_position` (1×, 2×, below the menu bar, narrow screen, multi-monitor offset) and the window config are among the passing tests.
 
 ## Sanity checks
 
-- [ ] Remove `aria-label` from the close button: the axe tests fail (`button-name`). Revert it.
-- [ ] Remove the hidden `<label>` from the goal input: the tests that find the box by its label fail. (axe alone doesn't catch this, because it accepts the placeholder as a name.) Revert it.
-- [ ] Stop trimming the goal before showing it: the "trimmed goal" test fails. Revert it.
-- [ ] Change `TOP_GAP` in `strip_position` from 12 to 0: a Rust placement test fails. Revert it.
-- [ ] Set `alwaysOnTop` to `false` in `tauri.conf.json`: the Rust config test fails. Revert it.
+- [x] Remove `aria-label` from the close button: the axe tests fail (`button-name`). Revert it.
+- [x] Remove the hidden `<label>` from the goal input: the tests that find the box by its label fail. (axe alone doesn't catch this, because it accepts the placeholder as a name.) Revert it.
+- [x] Stop trimming the goal before showing it: the "trimmed goal" test fails. Revert it.
+- [x] Change `TOP_GAP` in `strip_position` from 12 to 0: a Rust placement test fails. Revert it.
+- [x] Set `alwaysOnTop` to `false` in `tauri.conf.json`: the Rust config test fails. Revert it.
 
 ## Manual checks
 
