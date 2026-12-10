@@ -2,13 +2,13 @@
 
 **An AI companion that watches your screen and walks you through any tech task, one step at a time.**
 
-Next Step is for people who aren't comfortable with technology. Instead of reading a long list of instructions, users tell Next Step what they want to do, such as "install Zoom", "attach a photo to an email" or "change my Wi-Fi password". A small, transparent panel at the side of the screen then guides them through the task one step at a time. It points at exactly where to click, watches what the user does, confirms when each step works, and helps them recover when something goes wrong.
+Next Step is for people who aren't comfortable with technology. Instead of reading a long list of instructions, users tell Next Step what they want to do, such as "install Zoom", "attach a photo to an email" or "change my Wi-Fi password". A small, see-through strip at the top of the screen then guides them through the task one step at a time. It points at exactly where to click, watches what the user does, confirms when each step works, and helps them recover when something goes wrong.
 
 ---
 
 ## How it works
 
-1. **The user states a goal** by typing or speaking it into the floating Next Step panel.
+1. **The user states a goal** by typing or speaking it into the floating Next Step strip.
 2. **Next Step looks at the screen.** It reads the OS accessibility tree and, when needed, takes a redacted screenshot of the active window.
 3. **The AI plans the task** and breaks it into small steps. Each step has a target element and a success condition.
 4. **Next Step shows the next step.** A highlight or arrow appears over the right button, with a short instruction (optionally read aloud).

@@ -7,13 +7,13 @@ The order to build Next Step in, as very small phases. Each phase should be a si
 Goal: a non-technical person changes their desktop wallpaper using only Next Step.
 
 - [x] **1. Project scaffold.** Set up a Tauri 2 + React + TypeScript app that opens a window, with lint, format and test commands for both TypeScript and Rust. Ignore `.env` in git.
-- [ ] **2. Floating panel.** A small, always-on-top panel at the side of the screen, with a text box for the user's goal. It has no behaviour yet.
+- [x] **2. Floating strip.** A small, see-through, always-on-top strip at the top centre of the screen, with a text box for the user's goal. It has no behaviour yet. See `specs/design.md`.
 - [ ] **3. Click-through overlay.** A full-screen, transparent, click-through window that draws a test highlight at fixed coordinates, without blocking clicks underneath.
 - [ ] **4. Accessibility permission.** Detect whether the Accessibility permission is granted. If it isn't, explain why it's needed in plain language and open the right System Settings pane.
 - [ ] **5. Read the accessibility tree.** Read the frontmost window's accessibility tree from Rust and reduce it to role, label and frame for each element. Show it in a dev-only view.
 - [ ] **6. Basic privacy guard.** Drop the values of secure (password) fields from the tree. Add an always-visible "watching" indicator and a Pause button that stops all capture.
 - [ ] **7. Plan a task.** Send the goal and the reduced tree to Claude Sonnet 5.5, using the local dev key, and get back a structured plan: steps, each with an instruction, a target element and a success condition.
-- [ ] **8. Show a step.** Show the current step's instruction in the panel.
+- [ ] **8. Show a step.** Show the current step's instruction in the strip.
 - [ ] **9. Highlight the target.** Map the target element's frame to overlay coordinates, accounting for display scaling and multiple monitors, and highlight it.
 - [ ] **10. Watch for changes.** Listen for UI changes such as focus, window and value changes, and wait about 1 second for the screen to settle before re-reading.
 - [ ] **11. Verify and advance.** Check the step's success condition against the new tree. On success, move on to the next step.
@@ -43,7 +43,7 @@ Goal: a non-technical person changes their desktop wallpaper using only Next Ste
 - [ ] **23. Read instructions aloud.** Read each step aloud with the built-in macOS speech, with an on/off setting.
 - [ ] **24. Spoken goals.** Let the user say their goal instead of typing it.
 - [ ] **25. Internationalization.** Move all UI strings into an i18n framework, and have the model reply in the user's language.
-- [ ] **26. Persian and RTL.** Add a Persian translation and a right-to-left panel layout.
+- [ ] **26. Persian and RTL.** Add a Persian translation and a right-to-left strip layout.
 
 ## macOS release
 

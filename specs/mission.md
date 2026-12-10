@@ -6,7 +6,7 @@ Many people get stuck on everyday computer tasks: installing an app, attaching a
 
 ## Who it serves
 
-Anyone who isn't comfortable with technology. They may be new to computers, unsure of themselves, or simply unfamiliar with a particular app. We don't design for one group. We design for the least confident user, which means:
+Any non-technical user: anyone who isn't comfortable with technology, or who is simply unfamiliar with a particular app. That means:
 
 - plain, short instructions with no jargon
 - one step at a time, at the user's own pace

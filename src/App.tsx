@@ -1,9 +1,7 @@
+import { Strip } from "./strip/Strip";
+
 function App() {
-  return (
-    <main>
-      <h1>Next Step</h1>
-    </main>
-  );
+  return <Strip />;
 }
 
 export default App;
