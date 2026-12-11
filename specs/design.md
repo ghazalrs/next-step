@@ -132,3 +132,5 @@ The "every state" mockup sheet was drawn before some of these rules, and leaves 
 ## Relation to other specs
 
 Phase 2 (`specs/2026-12-09-floating-strip/`) builds the strip itself in `src/strip/`: the window, its placement, the look, the Ask state, and "Working out the steps" as a placeholder that waits until Cancel. It replaced the earlier 360×520 side panel before that was merged. The other states arrive with the phases that give them something to do (see `specs/roadmap.md`), and the window starts sizing itself to its content with the Step states.
+
+Phase 3 (`specs/2026-12-09-click-through-overlay/`) builds the overlay in `src/overlay/`: a second, full-screen, click-through window on the main screen that draws the on-screen highlight around one fixed test rectangle, with the pulse and the steady "Reduce motion" glow. Closing the strip quits the app, overlay included. "Show me" arrives with the Step states, hiding the outline while paused with phase 6, and real targets with phase 9, which removes the test rectangle.

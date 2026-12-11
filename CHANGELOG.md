@@ -2,6 +2,12 @@
 
 All notable changes to this project, newest first.
 
+## 2026-12-10
+
+- Built the click-through overlay (phase 3): a transparent window over the whole main screen that draws a pulsing amber outline, with a steady glow when "Reduce motion" is on. Clicks, scrolling and typing still reach the apps underneath. For now the outline surrounds a fixed test rectangle. Tests cover its position and look, the window config, its placement and its lack of permissions.
+- Closing the strip now quits the whole app, so the overlay is never left running on its own.
+- Added phase 3b to the roadmap: showing the strip and overlay over full-screen apps, which doesn't work yet.
+
 ## 2026-12-09
 
 - Added the design spec for the floating strip (`specs/design.md`): one see-through strip at the top centre of the screen that shows one sentence at a time, with its look, nine states, wording and accessibility rules, measured from the chosen prototype.
