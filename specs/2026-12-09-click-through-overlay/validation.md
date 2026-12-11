@@ -6,7 +6,7 @@ This feature can be merged into `main` once every item below is true.
 
 - [x] `npm ci`
 - [x] `npm run check` (build, type-check, lint, format check, Vitest, `cargo fmt --check`, clippy with `-D warnings`, `cargo test`)
-- [ ] The GitHub Actions CI workflow passes on the pull request.
+- [x] The GitHub Actions CI workflow passes on the pull request.
 - [x] `npm run build` writes both `dist/index.html` and `dist/overlay.html`.
 - [x] The Vitest highlight and overlay tests are among the passing tests, and the strip tests still pass.
 - [x] The Rust tests for `overlay_rect` (1×, 2×, multi-monitor offset), both windows' config, the `default` capability and `closes_app` are among the passing tests.
