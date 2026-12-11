@@ -32,6 +32,7 @@ See `requirements.md` for scope and decisions, `validation.md` for the criteria 
 2. In `lib.rs`, change `place_and_show_strip` to find its config by the `main` label rather than `windows.first()`.
 3. Add `place_and_show_overlay(app)`: get the `overlay` window and the primary monitor; if there's no monitor, leave it hidden. Otherwise set its position and size from `overlay_rect`, call `set_ignore_cursor_events(true)`, then `show()` without `set_focus()`.
 4. In `setup`, call `place_and_show_overlay` before `place_and_show_strip`.
+5. Add a pure `closes_app(label: &str, event: &WindowEvent) -> bool`, true only for `WindowEvent::Destroyed` on `main`. In `run`, add `.on_window_event(...)` that calls `window.app_handle().exit(0)` when it returns true, so closing the strip doesn't leave the overlay running on its own.
 
 ## 6. Tests
 
@@ -43,6 +44,7 @@ See `requirements.md` for scope and decisions, `validation.md` for the criteria 
 2. Rust, `overlay.rs`: `overlay_rect` for a 1× screen, a 2× Retina screen and a screen offset in a multi-monitor layout.
 3. Rust, `lib.rs` config test: there are two windows. Look up `main` by label for the existing strip asserts. For `overlay`, assert the URL is `overlay.html`, and that it's frameless, transparent, shadowless, always on top, on all workspaces, not resizable, not focusable, not focused at start, and hidden at start.
 4. Rust: a test that the `default` capability names only the `main` window (parse `capabilities/default.json` with `serde_json`).
+5. Rust, `lib.rs`: `closes_app` is true for `Destroyed` on `main`, and false for `Destroyed` on `overlay` and for another event on `main` (such as `Focused(false)`).
 
 ## 7. Housekeeping
 

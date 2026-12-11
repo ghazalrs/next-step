@@ -53,6 +53,6 @@ Run `npm run tauri dev` unless stated otherwise.
 
 Found during the manual checks on 2026-12-09. Fix each one in the phase named.
 
-- [ ] **Full-screen Spaces (phase 3).** On another app's full-screen Space (for example Safari in full screen), the strip doesn't show. Adding the macOS full-screen auxiliary window behaviour didn't help, and neither did running as an accessory app with no Dock icon. It probably needs the strip to be a non-activating panel. The overlay will have the same problem, so decide for both windows in phase 3.
+- [ ] **Full-screen Spaces (phase 3b).** On another app's full-screen Space (for example Safari in full screen), the strip doesn't show. Adding the macOS full-screen auxiliary window behaviour didn't help, and neither did running as an accessory app with no Dock icon. It probably needs the strip to be a non-activating panel. The overlay will have the same problem, so phase 3b handles both windows.
 - [ ] **First click (phase 8).** When another app is in front, the first click on a strip button only brings Next Step forward; a second click presses it.
 - [ ] **VoiceOver wording (phase 8).** The accessibility tree shows the hidden label "What would you like to do?" as separate text as well as the text box's name, so it may be read twice. "Working out the steps for "…"" comes through as three pieces, split at the quotes. Check both by ear when doing the VoiceOver check.

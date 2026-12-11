@@ -9,6 +9,7 @@ Goal: a non-technical person changes their desktop wallpaper using only Next Ste
 - [x] **1. Project scaffold.** Set up a Tauri 2 + React + TypeScript app that opens a window, with lint, format and test commands for both TypeScript and Rust. Ignore `.env` in git.
 - [x] **2. Floating strip.** A small, see-through, always-on-top strip at the top centre of the screen, with a text box for the user's goal. It has no behaviour yet. See `specs/design.md`.
 - [ ] **3. Click-through overlay.** A full-screen, transparent, click-through window that draws a test highlight at fixed coordinates, without blocking clicks underneath.
+- [ ] **3b. Show over full-screen apps.** Make the strip and the overlay appear on another app's full-screen Space, probably by turning both into non-activating macOS panels. Start with a short spike, since simpler window settings didn't work in phase 2.
 - [ ] **4. Accessibility permission.** Detect whether the Accessibility permission is granted. If it isn't, explain why it's needed in plain language and open the right System Settings pane.
 - [ ] **5. Read the accessibility tree.** Read the frontmost window's accessibility tree from Rust and reduce it to role, label and frame for each element. Show it in a dev-only view.
 - [ ] **6. Basic privacy guard.** Drop the values of secure (password) fields from the tree. Add an always-visible "watching" indicator and a Pause button that stops all capture.
