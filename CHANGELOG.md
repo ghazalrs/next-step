@@ -7,6 +7,7 @@ All notable changes to this project, newest first.
 - Added the design spec for the floating strip (`specs/design.md`): one see-through strip at the top centre of the screen that shows one sentence at a time, with its look, nine states, wording and accessibility rules, measured from the chosen prototype.
 - Built the floating strip (phase 2), replacing the side panel planned at first: a frameless, transparent, always-on-top window centred below the menu bar on every Space. It asks "What would you like to do?" and, after Start, shows a placeholder "Working out the steps" state with animated dots and Cancel. Styled with Tailwind CSS v4 theme tokens, with tests for placement, the window config, both states and axe accessibility checks.
 - Reworded the mission's audience to "any non-technical user".
+- Added the spec for phase 3, the click-through overlay: a second full-screen, transparent window above every app that draws the amber test highlight at fixed coordinates while clicks, scrolling and typing still reach the apps underneath and the strip.
 
 ## 2026-12-08
 

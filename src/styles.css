@@ -8,11 +8,11 @@
  */
 :root {
   color-scheme: dark;
-  --ns-strip: rgb(10 10 12 / 0.55);
+  --ns-strip: rgb(10 10 12 / 0.7);
   --ns-strip-border: rgb(255 255 255 / 0.18);
   --ns-text: #ffffff;
   --ns-muted: rgb(255 255 255 / 0.8);
-  --ns-placeholder: rgb(255 255 255 / 0.6);
+  --ns-placeholder: rgb(255 255 255 / 0.7);
   --ns-target: #ffc670;
   --ns-primary: #ffffff;
   --ns-on-primary: #0e0e10;
