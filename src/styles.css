@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * Theme tokens for the floating strip, from specs/design.md. The strip is always a dark,
+ * Theme tokens for the floating strip and the overlay's highlight, from specs/design.md. The strip is always a dark,
  * see-through tint with white text, whatever the system's light or dark mode, so it reads
  * the same over any desktop. Components only use the token utilities (bg-strip,
  * text-muted, h-button, ...), never raw values.
@@ -22,6 +22,9 @@
   --ns-watching: #4ade80;
   --ns-off-track: #ffb547;
   --ns-paused: #9ca3af;
+  --ns-highlight: #d97706;
+  --ns-highlight-glow: rgb(217 119 6 / 0.35);
+  --ns-highlight-glow-faded: rgb(217 119 6 / 0.08);
 }
 
 /* macOS "Increase contrast": a stronger tint and border. */
@@ -47,6 +50,8 @@
   --color-watching: var(--ns-watching);
   --color-off-track: var(--ns-off-track);
   --color-paused: var(--ns-paused);
+  --color-highlight: var(--ns-highlight);
+  --shadow-highlight-steady: 0 0 0 6px var(--ns-highlight-glow);
 }
 
 @theme {
@@ -58,6 +63,7 @@
   --text-button--line-height: 1;
   --spacing-button: 2.5rem; /* 40px button height and icon button size */
   --radius-strip: 26px;
+  --radius-highlight: 12px;
   --text-shadow-strip: 0 1px 2px rgb(0 0 0 / 0.45);
 
   /* Working dots: each dot brightens in turn, a wave moving from the start. */
@@ -72,10 +78,22 @@
       opacity: 1;
     }
   }
+
+  /* On-screen highlight: the glow spreads and fades, then starts again. */
+  --animate-highlight-pulse: highlight-pulse 1.8s ease-out infinite;
+
+  @keyframes highlight-pulse {
+    from {
+      box-shadow: 0 0 0 3px var(--ns-highlight-glow);
+    }
+    to {
+      box-shadow: 0 0 0 10px var(--ns-highlight-glow-faded);
+    }
+  }
 }
 
 @layer base {
-  /* Transparent so the desktop shows through the strip's tinted surface. */
+  /* Transparent so the desktop shows through the strip's tinted surface and the overlay. */
   html,
   body,
   #root {

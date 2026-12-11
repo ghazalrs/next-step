@@ -24,6 +24,20 @@
         "alwaysOnTop": true,
         "visibleOnAllWorkspaces": true,
         "visible": false
+      },
+      {
+        "label": "overlay",
+        "url": "overlay.html",
+        "title": "Next Step overlay",
+        "resizable": false,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "visibleOnAllWorkspaces": true,
+        "focus": false,
+        "focusable": false,
+        "visible": false
       }
     ],
     "security": {
