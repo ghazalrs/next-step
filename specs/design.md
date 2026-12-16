@@ -26,7 +26,7 @@ The thing to click is shown on the screen itself by the overlay (phase 3), with 
 | Width    | Fits its content, up to 820 logical px. Longer text wraps to a second line. The Ask state is 630 px wide. |
 | Height   | Fits its content: 60 px for one line (1 px border, 9 px, a 40 px button, 9 px, 1 px border)               |
 | Shape    | Fully rounded pill, 26 px corner radius                                                                   |
-| Window   | Frameless, transparent, always on top, visible on all Spaces, not resizable                               |
+| Window   | Frameless, transparent, always on top, visible on all Spaces (full-screen apps' too), not resizable       |
 | Moving   | Not draggable for now. It stays where users expect it.                                                    |
 
 ## Look
@@ -134,3 +134,5 @@ The "every state" mockup sheet was drawn before some of these rules, and leaves 
 Phase 2 (`specs/2026-12-09-floating-strip/`) builds the strip itself in `src/strip/`: the window, its placement, the look, the Ask state, and "Working out the steps" as a placeholder that waits until Cancel. It replaced the earlier 360×520 side panel before that was merged. The other states arrive with the phases that give them something to do (see `specs/roadmap.md`), and the window starts sizing itself to its content with the Step states.
 
 Phase 3 (`specs/2026-12-09-click-through-overlay/`) builds the overlay in `src/overlay/`: a second, full-screen, click-through window on the main screen that draws the on-screen highlight around one fixed test rectangle, with the pulse and the steady "Reduce motion" glow. Closing the strip quits the app, overlay included. "Show me" arrives with the Step states, hiding the outline while paused with phase 6, and real targets with phase 9, which removes the test rectangle.
+
+Phase 3b (`specs/2026-12-11-full-screen-apps/`) turns both windows into non-activating macOS panels in `src-tauri/src/panel.rs`, so they also show on another app's full-screen Space. Clicking the strip leaves the full-screen app on its Space, and its buttons work on the first click, even when another app is active. Nothing about their look changes.

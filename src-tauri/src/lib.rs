@@ -1,4 +1,5 @@
 mod overlay;
+mod panel;
 mod strip;
 
 use tauri::{LogicalSize, Manager, WindowEvent};
@@ -15,8 +16,9 @@ fn context() -> tauri::Context {
     tauri::generate_context!()
 }
 
-/// Stretches the overlay over the whole main screen, makes it click-through, then shows
-/// it without focusing it.
+/// Stretches the overlay over the whole main screen, makes it click-through, turns it into
+/// a non-activating panel (so it also shows over full-screen apps), then shows it without
+/// focusing it.
 ///
 /// Clicks are let through before the window is shown, so it never blocks the screen. If
 /// the screen can't be read, the overlay stays hidden.
@@ -32,11 +34,15 @@ fn place_and_show_overlay(app: &tauri::App) -> tauri::Result<()> {
     window.set_size(rect.size)?;
     window.set_position(rect.position)?;
     window.set_ignore_cursor_events(true)?;
+    if let Some(spec) = panel::panel_spec(OVERLAY) {
+        panel::make_panel(&window, &spec)?;
+    }
     window.show()?;
     Ok(())
 }
 
-/// Moves the strip to the top centre of the main screen, then shows and focuses it.
+/// Moves the strip to the top centre of the main screen, turns it into a non-activating
+/// panel (so it also shows over full-screen apps), then shows and focuses it.
 ///
 /// The window starts hidden (`"visible": false`) so it never flashes at the default
 /// position. If the screen can't be read, the strip is shown wherever Tauri put it.
@@ -52,6 +58,9 @@ fn place_and_show_strip(app: &tauri::App) -> tauri::Result<()> {
         window.set_position(position)?;
     }
 
+    if let Some(spec) = panel::panel_spec(STRIP) {
+        panel::make_panel(&window, &spec)?;
+    }
     window.show()?;
     window.set_focus()?;
     Ok(())
@@ -73,6 +82,11 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            if matches!(event, WindowEvent::CloseRequested { .. })
+                && let Err(error) = panel::restore_window(window)
+            {
+                eprintln!("couldn't restore the window before closing: {error}");
+            }
             if closes_app(window.label(), event) {
                 window.app_handle().exit(0);
             }
@@ -123,6 +137,10 @@ mod tests {
             "strip must follow the user across Spaces"
         );
         assert!(!window.visible, "strip starts hidden until it is placed");
+        assert!(
+            window.accept_first_mouse,
+            "strip buttons must work while another app is active"
+        );
     }
 
     #[test]
