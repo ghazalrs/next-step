@@ -2,6 +2,17 @@
 
 All notable changes to this project, newest first.
 
+## 2026-12-15
+
+- Fixed a crash when closing the strip with ×, caused by turning it into a panel.
+- The strip's buttons now work on the first click while another app is active. Before, the first click only brought Next Step forward, and the panel change had stopped the buttons working at all.
+- The strip and the overlay now stay in place when the user clicks the wallpaper, which makes macOS slide other windows aside.
+- Added notes to the roadmap for two known issues: clicking the strip still makes Next Step the active app (phase 5), and switching to it with ⌘-Tab leaves a full-screen app (phase 13).
+
+## 2026-12-11
+
+- Made the strip and the overlay show over other apps' full-screen windows (phase 3b) by turning both into non-activating macOS panels. The strip still takes typing, the overlay still never takes focus, and the app keeps its Dock icon. Tests cover each window's panel settings.
+
 ## 2026-12-10
 
 - Built the click-through overlay (phase 3): a transparent window over the whole main screen that draws a pulsing amber outline, with a steady glow when "Reduce motion" is on. Clicks, scrolling and typing still reach the apps underneath. For now the outline surrounds a fixed test rectangle. Tests cover its position and look, the window config, its placement and its lack of permissions.
