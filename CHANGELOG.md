@@ -2,6 +2,12 @@
 
 All notable changes to this project, newest first.
 
+## 2026-12-16
+
+- Added the Accessibility permission step (phase 4). When the user presses Start without the permission, the strip explains why it's needed, and "Open Settings" opens the Accessibility list in System Settings with Next Step in it. Once the user turns it on, the strip carries on by itself with the goal they typed. Tests cover the new state, the checks and which window may use them.
+- Limited the app's own commands to the strip, so the overlay can't call them.
+- Changed the README's permission reset commands to reset only Next Step instead of every app, and explained why permissions should be tested on the built app rather than with `npm run tauri dev`.
+
 ## 2026-12-15
 
 - Fixed a crash when closing the strip with ×, caused by turning it into a panel.
