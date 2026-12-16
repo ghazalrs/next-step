@@ -4,8 +4,10 @@
 //! macOS only lets another app's window onto a full-screen Space if it's an `NSPanel` with
 //! the non-activating style and the full-screen auxiliary collection behaviour. Tauri
 //! creates ordinary windows, so `make_panel` changes each window's class to one of the
-//! `NSPanel` subclasses below. Clicking a non-activating panel doesn't activate Next Step,
-//! so the full-screen app keeps its Space.
+//! `NSPanel` subclasses below, and `restore_window` changes it back before closing.
+//!
+//! Clicking the strip still activates Next Step, because the non-activating style is added
+//! after the window is created. The full-screen app keeps its Space all the same.
 //!
 //! `panel_spec` says what each window gets, and compiles everywhere so it can be tested.
 //! The AppKit code only applies it, and only exists on macOS.
@@ -31,6 +33,9 @@ pub struct PanelSpec {
     pub joins_all_spaces: bool,
     /// Allowed on another app's full-screen Space.
     pub full_screen_auxiliary: bool,
+    /// Stays put when macOS slides windows aside to show the desktop, for example when the
+    /// user clicks the wallpaper.
+    pub stationary: bool,
     /// Left out of window cycling (⌘`).
     pub ignores_cycle: bool,
 }
@@ -42,6 +47,7 @@ pub fn panel_spec(label: &str) -> Option<PanelSpec> {
         level: PanelLevel::Floating,
         joins_all_spaces: true,
         full_screen_auxiliary: true,
+        stationary: true,
         ignores_cycle: false,
     };
     match label {
@@ -57,8 +63,13 @@ pub fn panel_spec(label: &str) -> Option<PanelSpec> {
     }
 }
 
+/// Each panel's window label and the class its window had before `make_panel` changed it.
+#[cfg(target_os = "macos")]
+static ORIGINAL_CLASSES: std::sync::Mutex<Vec<(String, &'static objc2::runtime::AnyClass)>> =
+    std::sync::Mutex::new(Vec::new());
+
 /// Makes `window` a non-activating panel with the settings in `spec`. Call it once, on the
-/// main thread, before the window is shown.
+/// main thread, before the window is shown, and call `restore_window` before it closes.
 #[cfg(target_os = "macos")]
 pub fn make_panel(window: &tauri::WebviewWindow, spec: &PanelSpec) -> tauri::Result<()> {
     use objc2::{MainThreadMarker, runtime::AnyObject};
@@ -91,8 +102,13 @@ pub fn make_panel(window: &tauri::WebviewWindow, spec: &PanelSpec) -> tauri::Res
     // fixed when its class is registered), so its code still reads them correctly. What's
     // lost are its method overrides: the focusable flag (our classes answer that instead),
     // zoom-button state (the windows are frameless), drag-by-background (not used), and its
-    // dealloc, which only drops two `Cell<bool>`s.
-    unsafe { AnyObject::set_class(ns_window, class) };
+    // dealloc, which only drops two `Cell<bool>`s. WebKit's observers on the window also
+    // belong to the original class, so `restore_window` puts it back before closing.
+    let original = unsafe { AnyObject::set_class(ns_window, class) };
+    ORIGINAL_CLASSES
+        .lock()
+        .unwrap()
+        .push((window.label().to_owned(), original));
 
     ns_window.setStyleMask(ns_window.styleMask() | NSWindowStyleMask::NonactivatingPanel);
 
@@ -105,6 +121,7 @@ pub fn make_panel(window: &tauri::WebviewWindow, spec: &PanelSpec) -> tauri::Res
         NSWindowCollectionBehavior::FullScreenAuxiliary,
         spec.full_screen_auxiliary,
     );
+    behavior.set(NSWindowCollectionBehavior::Stationary, spec.stationary);
     behavior.set(NSWindowCollectionBehavior::IgnoresCycle, spec.ignores_cycle);
     ns_window.setCollectionBehavior(behavior);
 
@@ -113,6 +130,40 @@ pub fn make_panel(window: &tauri::WebviewWindow, spec: &PanelSpec) -> tauri::Res
         PanelLevel::StatusBar => NSStatusWindowLevel,
     });
     ns_window.setHidesOnDeactivate(false);
+    Ok(())
+}
+
+/// Gives a panel its original window class back. Call it when the window is about to close.
+///
+/// WebKit observes the window, and macOS keeps track of observers through the window's
+/// class. If the panel class is still in place when WebKit stops observing, macOS can't find
+/// the observer and the app crashes. Does nothing for a window that isn't a panel.
+#[cfg(target_os = "macos")]
+pub fn restore_window(window: &tauri::Window) -> tauri::Result<()> {
+    use objc2::{MainThreadMarker, runtime::AnyObject};
+
+    if MainThreadMarker::new().is_none() {
+        return Ok(());
+    }
+
+    let pointer = window.ns_window()?.cast::<AnyObject>();
+    let mut originals = ORIGINAL_CLASSES.lock().unwrap();
+    let Some(index) = originals.iter().position(|(l, _)| l == window.label()) else {
+        return Ok(());
+    };
+    let (_, original) = originals.swap_remove(index);
+
+    // SAFETY: Tauri returns the window's live `NSWindow`, and we're on the main thread. The
+    // window was created with `original`, so its memory fits that class.
+    if let Some(ns_window) = unsafe { pointer.as_ref() } {
+        unsafe { AnyObject::set_class(ns_window, original) };
+    }
+    Ok(())
+}
+
+/// Does nothing: panels are a macOS idea.
+#[cfg(not(target_os = "macos"))]
+pub fn restore_window(_window: &tauri::Window) -> tauri::Result<()> {
     Ok(())
 }
 
@@ -133,6 +184,9 @@ pub fn make_panel(_window: &tauri::WebviewWindow, _spec: &PanelSpec) -> tauri::R
     Ok(())
 }
 
+// SAFETY: `NSPanel`'s superclass chain really is `NSWindow`, `NSResponder`, `NSObject`, and
+// windows are main-thread only. `canBecomeKeyWindow` and `canBecomeMainWindow` take no
+// arguments and return `BOOL`, matching the `fn(&self) -> bool` signatures below.
 #[cfg(target_os = "macos")]
 objc2::define_class!(
     /// The strip's panel: it takes typing, but never becomes the main window.
@@ -154,6 +208,7 @@ objc2::define_class!(
     }
 );
 
+// SAFETY: as for `StripPanel` above.
 #[cfg(target_os = "macos")]
 objc2::define_class!(
     /// The overlay's panel: it never takes focus.
@@ -189,6 +244,10 @@ mod tests {
             spec.full_screen_auxiliary,
             "the strip must show over full-screen apps"
         );
+        assert!(
+            spec.stationary,
+            "the strip must stay when the desktop shows"
+        );
         assert!(!spec.ignores_cycle, "the strip stays in window cycling");
         assert_eq!(spec.level, PanelLevel::Floating);
     }
@@ -201,6 +260,10 @@ mod tests {
         assert!(
             spec.full_screen_auxiliary,
             "the overlay must show over full-screen apps"
+        );
+        assert!(
+            spec.stationary,
+            "the overlay must stay when the desktop shows"
         );
         assert!(
             spec.ignores_cycle,

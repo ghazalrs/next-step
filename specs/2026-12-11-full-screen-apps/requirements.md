@@ -26,11 +26,13 @@ This matters for the mission: the guided loop has to work wherever the user is, 
   - `NextStepOverlayPanel`: `canBecomeKeyWindow` and `canBecomeMainWindow` both return `false`.
 - **Panel settings**, applied to both windows in `setup`, after placing and before showing:
   - the `NonactivatingPanel` style mask bit added, keeping the existing borderless style
-  - collection behaviour `CanJoinAllSpaces | FullScreenAuxiliary`, plus `IgnoresCycle` for the overlay so it stays out of window cycling
+  - collection behaviour `CanJoinAllSpaces | FullScreenAuxiliary | Stationary`, plus `IgnoresCycle` for the overlay so it stays out of window cycling
   - the window level: the lowest one that works, tried in this order: floating (`NSFloatingWindowLevel`, what `alwaysOnTop` gives now), then status bar (`NSStatusWindowLevel`). Both windows use the same level, and the strip still sits above the overlay because the overlay is shown first. Going above the status bar level needs the user's say-so.
   - `hidesOnDeactivate` set to `false`, so neither panel disappears when another app is active
 - **Pure, testable settings:** a function `panel_spec(label: &str) -> Option<PanelSpec>` in `panel.rs`, compiled on every platform, that returns what each window should get (can become key, level, joins all Spaces, full-screen auxiliary, ignores cycle). The AppKit code only reads from it.
 - **Existing behaviour kept:** the strip is still focused at launch and takes typing; the overlay still lets every click, scroll and hover through and never takes focus; closing the strip (× or ⌘Q) still quits the app; both windows still follow ordinary Spaces.
+- **Safe closing:** `restore_window` gives a window its original class back on `CloseRequested`, before WebKit removes its observers. Without this, closing the strip crashes the app.
+- **First click:** `"acceptFirstMouse": true` on the strip, so its buttons work while another app is active. Planned for phase 8, but the panel change made the buttons ignore every click, so it moved here.
 - **Dock icon kept:** the app stays a regular app with a Dock icon and a ⌘-Tab entry, so users can find and quit it.
 - **Non-macOS builds** still compile: `panel.rs`'s AppKit code and the new dependencies are behind `cfg(target_os = "macos")`.
 - **Tests:** Rust unit tests for `panel_spec`.
@@ -39,7 +41,6 @@ This matters for the mission: the guided loop has to work wherever the user is, 
 
 - Hiding the Dock icon or switching to the accessory activation policy (only if the spike proves it's required, after asking the user).
 - Window levels above the status bar level, such as screen saver.
-- The strip's "first click only brings Next Step forward" follow-up from phase 2 (phase 8). If the panel fixes it as a side effect, note it in the spike result, but don't work on it.
 - Several screens: the overlay still covers the main screen only (phase 9).
 - Reacting to screen changes after launch, or re-placing windows when a full-screen Space is entered.
 - Drawing over the menu bar or the Dock themselves.
@@ -53,21 +54,24 @@ Run on 2026-12-11, strip only, with `npm run tauri dev`.
 - **It works at the floating level, with the Dock icon kept.** With TextEdit in full screen (View → Enter Full Screen), the window server listed the strip as on screen on TextEdit's Space at layer 3 (`NSFloatingWindowLevel`), next to TextEdit's own windows. Before the change it wasn't there. No status bar level and no accessory mode were needed.
 - **Checked over TextEdit, not Safari.** Claude's computer use can't press keys or menu items in Safari, so the spike used TextEdit, another native full-screen app. The Safari check is still in `validation.md`.
 - **Checked through the window list, not by eye.** The result comes from `CGWindowListCopyWindowInfo` with on-screen windows only. Typing into the strip, and whether clicking it keeps the full-screen app on its Space, still need the manual checks.
-- **The class swap is sound.** `NSPanel` adds no instance variables to `NSWindow` (`panel_classes_fit_in_a_window` checks this), and the app launched and ran normally. Tauri's window subclass loses its method overrides, as `make_panel`'s safety comment lists, none of which these windows need.
+- **The class swap fits in memory, but isn't safe on close.** Found on 2026-12-15: it discards WebKit's observers on the window, so closing the strip crashes. Fixed with `restore_window`; see "Findings" in `validation.md`. `NSPanel` adds no instance variables to `NSWindow` (`panel_classes_fit_in_a_window` checks this), and the app launched and ran normally. Tauri's window subclass loses its method overrides, as `make_panel`'s safety comment lists, none of which these windows need.
 - **Both windows, after section 4:** on the desktop Space, the strip and the overlay are both listed on screen at layer 3. The overlay wasn't checked on a full-screen Space, because the relaunch left that Space and computer use couldn't switch back without taking over the screen.
-- **Not seen yet:** whether the phase 2 first-click issue changed. Check it during the manual checks.
+- **The first-click issue got worse, then was fixed.** With the panel change alone, strip buttons ignored every click once another app had been active. `acceptFirstMouse` fixes that and the original phase 2 issue.
 
 ## Decisions
 
-| Decision           | Choice                                                                                        | Reason                                                                                                                                   |
-| ------------------ | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Panel code         | Own code in `src-tauri/src/panel.rs` with `objc2` and `objc2-app-kit`, no plugin              | Both crates already come with Tauri, so there's no new dependency, and every native call is ours to read and review. Chosen by the user. |
-| Making a panel     | Swap the window's class at runtime to an `NSPanel` subclass                                   | `NonactivatingPanel` only works on `NSPanel`, and Tauri creates `NSWindow`s.                                                             |
-| Spike              | A time-boxed spike on this branch, strip only, over full-screen Safari, recorded in this spec | Phase 2 showed simpler settings don't work, so the approach is proved before it's built out. Chosen by the user.                         |
-| If the spike fails | Stop and re-spec with the user                                                                | Avoids building on an approach that doesn't work.                                                                                        |
-| Window level       | The lowest that works: floating first, then status bar; the same for both windows             | Higher levels cover system UI such as alerts and menus. Chosen by the user.                                                              |
-| Dock icon          | Kept (regular activation policy)                                                              | Users can find and quit the app. Accessory mode didn't help in phase 2 anyway. Chosen by the user.                                       |
-| Strip focus        | Strip panel can become key, never main                                                        | The user types their goal into it without activating Next Step, so a full-screen app keeps its Space.                                    |
-| Overlay focus      | Overlay panel can never become key or main, and ignores window cycling                        | Matches phase 3: it never takes focus or shows in window cycling.                                                                        |
-| Testable part      | A pure `panel_spec(label)` holds the settings; the AppKit code only applies them              | Unit tests can check the settings without a screen, like `strip_position` and `overlay_rect`.                                            |
-| Platforms          | AppKit code and dependencies only under `cfg(target_os = "macos")`                            | Keeps the crate building elsewhere for the later Windows work.                                                                           |
+| Decision            | Choice                                                                                        | Reason                                                                                                                                   |
+| ------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Panel code          | Own code in `src-tauri/src/panel.rs` with `objc2` and `objc2-app-kit`, no plugin              | Both crates already come with Tauri, so there's no new dependency, and every native call is ours to read and review. Chosen by the user. |
+| Making a panel      | Swap the window's class at runtime to an `NSPanel` subclass                                   | `NonactivatingPanel` only works on `NSPanel`, and Tauri creates `NSWindow`s.                                                             |
+| Spike               | A time-boxed spike on this branch, strip only, over full-screen Safari, recorded in this spec | Phase 2 showed simpler settings don't work, so the approach is proved before it's built out. Chosen by the user.                         |
+| If the spike fails  | Stop and re-spec with the user                                                                | Avoids building on an approach that doesn't work.                                                                                        |
+| Window level        | The lowest that works: floating first, then status bar; the same for both windows             | Higher levels cover system UI such as alerts and menus. Chosen by the user.                                                              |
+| Dock icon           | Kept (regular activation policy)                                                              | Users can find and quit the app. Accessory mode didn't help in phase 2 anyway. Chosen by the user.                                       |
+| Strip focus         | Strip panel can become key, never main                                                        | The user types their goal into it, and the full-screen app keeps its Space. Clicking it does still activate Next Step.                   |
+| Overlay focus       | Overlay panel can never become key or main, and ignores window cycling                        | Matches phase 3: it never takes focus or shows in window cycling.                                                                        |
+| Testable part       | A pure `panel_spec(label)` holds the settings; the AppKit code only applies them              | Unit tests can check the settings without a screen, like `strip_position` and `overlay_rect`.                                            |
+| Platforms           | AppKit code and dependencies only under `cfg(target_os = "macos")`                            | Keeps the crate building elsewhere for the later Windows work.                                                                           |
+| Closing             | Restore the original window class on `CloseRequested`                                         | WebKit's observers are tied to that class. Chosen by the user on 2026-12-15.                                                             |
+| First click         | `acceptFirstMouse` on the strip                                                               | Buttons must work while another app is active. Moved from phase 8 by the user on 2026-12-15.                                             |
+| Showing the desktop | `Stationary` on both windows                                                                  | Clicking the wallpaper slides other windows aside, and the user still needs the instructions.                                            |

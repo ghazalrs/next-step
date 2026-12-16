@@ -82,6 +82,11 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            if matches!(event, WindowEvent::CloseRequested { .. })
+                && let Err(error) = panel::restore_window(window)
+            {
+                eprintln!("couldn't restore the window before closing: {error}");
+            }
             if closes_app(window.label(), event) {
                 window.app_handle().exit(0);
             }
@@ -132,6 +137,10 @@ mod tests {
             "strip must follow the user across Spaces"
         );
         assert!(!window.visible, "strip starts hidden until it is placed");
+        assert!(
+            window.accept_first_mouse,
+            "strip buttons must work while another app is active"
+        );
     }
 
     #[test]
