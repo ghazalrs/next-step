@@ -60,7 +60,14 @@ The window stays 630×60. The Permission sentence is about 574 px wide at 16 px,
 
 ## Spike result
 
-_To be filled in during section 2 of `plan.md`._
+Run on 2026-12-15 on macOS 26.5.2, on the built app, after a reset. The user turned the switch on and off.
+
+1. **The request adds Next Step to the list: yes.** It appeared under Privacy & Security → Accessibility, switched off.
+2. **Apple's pop-up shows, and System Settings opens too.** The pop-up was listed in the middle of the screen, over the left part of the System Settings window. It didn't overlap the switches. It sits at the normal window level, below the strip.
+3. **The check notices changes without a restart: yes**, both on and off. It was checked once a second.
+4. **`tccutil reset Accessibility com.nextstep.desktop` resets only Next Step: yes.** Other apps in the list stayed on.
+
+So the approach is kept as planned.
 
 ## Decisions
 
