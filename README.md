@@ -170,6 +170,8 @@ npm install
 npm run tauri dev
 ```
 
+This also opens the **inspector**, a developer's window that isn't in release builds. Use another app, then press **Refresh** to list the controls and text that Next Step reads from that app's front window. It needs the Accessibility permission (see below). What people type in text fields is never read.
+
 ### Checks
 
 ```bash

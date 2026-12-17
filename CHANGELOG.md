@@ -7,6 +7,9 @@ All notable changes to this project, newest first.
 - Added the Accessibility permission step (phase 4). When the user presses Start without the permission, the strip explains why it's needed, and "Open Settings" opens the Accessibility list in System Settings with Next Step in it. Once the user turns it on, the strip carries on by itself with the goal they typed. Tests cover the new state, the checks and which window may use them.
 - Limited the app's own commands to the strip, so the overlay can't call them.
 - Changed the README's permission reset commands to reset only Next Step instead of every app, and explained why permissions should be tested on the built app rather than with `npm run tauri dev`.
+- Next Step can now read the front window of the app the user is working in (phase 5) and turn it into a short list of controls and visible text, each with its role, name and position. It reads the last app that wasn't Next Step, stops after 5,000 elements or 2 seconds, and never reads what people type in text fields. Nothing it reads is saved or sent. Tests cover what may be read, how things are named, the limits and the remembered app.
+- Added an inspector window that shows this list. It opens with `npm run tauri dev`, and neither it nor the reading code is in release builds yet.
+- Added phase 5b to the roadmap: reading the menu bar and the Dock, which many tasks start from.
 
 ## 2026-12-15
 
