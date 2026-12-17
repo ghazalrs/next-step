@@ -195,11 +195,13 @@ Grant these in **System Settings → Privacy & Security**:
 - **Screen Recording**, for screen capture
 - **Accessibility**, for reading the UI tree
 
-In dev mode, grant them to the app that launches NextStep (Terminal, iTerm or VS Code). Unsigned dev builds can lose these permissions after a rebuild. If capture stops working, run:
+With `npm run tauri dev`, macOS ties these permissions to the app that launched Next Step (Terminal, iTerm or VS Code), not to Next Step itself. To test the permission screens, build the app and open it from Finder instead.
+
+Unsigned builds can lose these permissions after a rebuild, sometimes with the switch still showing as on. If that happens, reset them for Next Step only:
 
 ```bash
-tccutil reset ScreenCapture
-tccutil reset Accessibility
+tccutil reset ScreenCapture com.nextstep.desktop
+tccutil reset Accessibility com.nextstep.desktop
 ```
 
 Then grant the permissions again.

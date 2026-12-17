@@ -3,5 +3,10 @@
   "identifier": "default",
   "description": "Capability for the strip (the main window). The overlay calls no Tauri APIs, so it has none.",
   "windows": ["main"],
-  "permissions": ["core:default", "core:window:allow-close"]
+  "permissions": [
+    "core:default",
+    "core:window:allow-close",
+    "allow-accessibility-granted",
+    "allow-open-accessibility-settings"
+  ]
 }

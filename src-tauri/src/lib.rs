@@ -1,5 +1,6 @@
 mod overlay;
 mod panel;
+mod permission;
 mod strip;
 
 use tauri::{LogicalSize, Manager, WindowEvent};
@@ -75,6 +76,10 @@ fn closes_app(label: &str, event: &WindowEvent) -> bool {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![
+            permission::accessibility_granted,
+            permission::open_accessibility_settings
+        ])
         .setup(|app| {
             // The overlay goes first, so the strip sits above it and keeps focus.
             place_and_show_overlay(app)?;
@@ -167,6 +172,15 @@ mod tests {
         let capability: serde_json::Value =
             serde_json::from_str(include_str!("../capabilities/default.json")).unwrap();
         assert_eq!(capability["windows"], serde_json::json!([STRIP]));
+        assert_eq!(
+            capability["permissions"],
+            serde_json::json!([
+                "core:default",
+                "core:window:allow-close",
+                "allow-accessibility-granted",
+                "allow-open-accessibility-settings"
+            ])
+        );
     }
 
     #[test]
