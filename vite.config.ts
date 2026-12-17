@@ -34,6 +34,7 @@ export default defineConfig(() => ({
   },
 
   // One page per window: the strip (index.html) and the overlay (overlay.html).
+  // inspector.html is for developers, so it's only served by `npm run tauri dev`.
   build: {
     rolldownOptions: {
       input: {

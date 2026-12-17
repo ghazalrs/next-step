@@ -25,9 +25,13 @@ serde_json = "1"
 # full-screen apps (see `src/panel.rs`). Both already come with Tauri.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSPanel", "NSResponder", "NSWindow"] }
-# Asks macOS about the Accessibility permission (see `src/permission.rs`). Also comes with Tauri.
-objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFDictionary", "CFNumber", "CFString"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSPanel", "NSResponder", "NSRunningApplication", "NSWindow", "NSWorkspace", "libc"] }
+# Asks macOS about the Accessibility permission, and reads the front window (see
+# `src/permission.rs` and `src/screen/`). Also comes with Tauri.
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFArray", "CFCGTypes", "CFDictionary", "CFNumber", "CFString"] }
+# Notices which app is in front (see `src/front_app.rs`). Both also come with Tauri.
+block2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSDictionary", "NSNotification", "NSOperation", "NSString", "block2"] }
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

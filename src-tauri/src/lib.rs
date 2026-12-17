@@ -1,6 +1,10 @@
+#[cfg(dev)]
+mod front_app;
 mod overlay;
 mod panel;
 mod permission;
+#[cfg(dev)]
+mod screen;
 mod strip;
 
 use tauri::{LogicalSize, Manager, WindowEvent};
@@ -8,6 +12,9 @@ use tauri::{LogicalSize, Manager, WindowEvent};
 /// Window labels from `tauri.conf.json`.
 const STRIP: &str = "main";
 const OVERLAY: &str = "overlay";
+/// The developer's view of what is read from the screen. Only in `npm run tauri dev`.
+#[cfg(dev)]
+const INSPECTOR: &str = "inspector";
 
 /// The app's compiled-in configuration from `tauri.conf.json`.
 ///
@@ -67,6 +74,18 @@ fn place_and_show_strip(app: &tauri::App) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Opens the inspector as an ordinary window, without taking focus from the strip.
+#[cfg(dev)]
+fn open_inspector(app: &tauri::App) -> tauri::Result<()> {
+    let page = tauri::WebviewUrl::App("inspector.html".into());
+    tauri::WebviewWindowBuilder::new(app, INSPECTOR, page)
+        .title("Next Step inspector")
+        .inner_size(820.0, 620.0)
+        .focused(false)
+        .build()?;
+    Ok(())
+}
+
 /// Whether a window event should quit the app: only when the strip has closed. Otherwise
 /// the overlay would keep the app running with no visible way to quit.
 fn closes_app(label: &str, event: &WindowEvent) -> bool {
@@ -78,9 +97,16 @@ pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             permission::accessibility_granted,
-            permission::open_accessibility_settings
+            permission::open_accessibility_settings,
+            #[cfg(dev)]
+            screen::read_front_window
         ])
         .setup(|app| {
+            #[cfg(dev)]
+            {
+                front_app::start();
+                open_inspector(app)?;
+            }
             // The overlay goes first, so the strip sits above it and keeps focus.
             place_and_show_overlay(app)?;
             place_and_show_strip(app)?;
@@ -102,7 +128,7 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::{OVERLAY, STRIP, closes_app, context};
+    use super::{INSPECTOR, OVERLAY, STRIP, closes_app, context};
     use tauri::{
         WindowEvent,
         utils::config::{Config, WindowConfig},
@@ -184,9 +210,21 @@ mod tests {
     }
 
     #[test]
+    fn only_the_inspector_can_read_the_screen() {
+        let capability: serde_json::Value =
+            serde_json::from_str(include_str!("../capabilities/inspector.json")).unwrap();
+        assert_eq!(capability["windows"], serde_json::json!([INSPECTOR]));
+        assert_eq!(
+            capability["permissions"],
+            serde_json::json!(["allow-read-front-window"])
+        );
+    }
+
+    #[test]
     fn only_closing_the_strip_quits_the_app() {
         assert!(closes_app(STRIP, &WindowEvent::Destroyed));
         assert!(!closes_app(OVERLAY, &WindowEvent::Destroyed));
+        assert!(!closes_app(INSPECTOR, &WindowEvent::Destroyed));
         assert!(!closes_app(STRIP, &WindowEvent::Focused(false)));
     }
 }

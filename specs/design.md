@@ -139,3 +139,5 @@ Phase 3 (`specs/2026-12-09-click-through-overlay/`) builds the overlay in `src/o
 Phase 3b (`specs/2026-12-11-full-screen-apps/`) turns both windows into non-activating macOS panels in `src-tauri/src/panel.rs`, so they also show on another app's full-screen Space. Clicking the strip leaves the full-screen app on its Space, and its buttons work on the first click, even when another app is active. Nothing about their look changes.
 
 Phase 4 (`specs/2026-12-15-accessibility-permission/`) adds the Permission state in `src/strip/PermissionState.tsx`, backed by `src-tauri/src/permission.rs`. The strip checks on every Start, and once a second while Permission is showing. The two sentences after Open Settings are plain white, because nothing is outlined on screen.
+
+Phase 5 (`specs/2026-12-16-accessibility-tree/`) reads the front window's accessibility tree in `src-tauri/src/screen/`, from the last active app that isn't Next Step (`src-tauri/src/front_app.rs`). The result is shown only in a developer's inspector window (`src/inspector/`), which isn't in release builds. The strip and the overlay don't change.
