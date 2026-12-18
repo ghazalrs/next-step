@@ -26,12 +26,13 @@ serde_json = "1"
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSPanel", "NSResponder", "NSRunningApplication", "NSWindow", "NSWorkspace", "libc"] }
-# Asks macOS about the Accessibility permission, and reads the front window (see
+# Asks macOS about the Accessibility permission, and reads the screen (see
 # `src/permission.rs` and `src/screen/`). Also comes with Tauri.
 objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFArray", "CFCGTypes", "CFDictionary", "CFNumber", "CFString"] }
-# Notices which app is in front (see `src/front_app.rs`). Both also come with Tauri.
+# Notices which app is in front and finds the Dock (see `src/front_app.rs` and
+# `src/screen/`). Both also come with Tauri.
 block2 = "0.6"
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSDictionary", "NSNotification", "NSOperation", "NSString", "block2"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSDictionary", "NSNotification", "NSOperation", "NSString", "block2"] }
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

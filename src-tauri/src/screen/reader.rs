@@ -1,4 +1,4 @@
-//! Reads a window's accessibility tree from macOS, asking only for what `rules` allows.
+//! Reads accessibility trees from macOS, asking only for what `rules` allows.
 
 use std::{
     ffi::c_void,
@@ -6,18 +6,26 @@ use std::{
     time::Instant,
 };
 
+use objc2_app_kit::NSRunningApplication;
 use objc2_core_foundation::{
-    CFArray, CFGetTypeID, CFRetained, CFString, CFType, CFTypeID, CGPoint, CGSize,
+    CFArray, CFGetTypeID, CFRetained, CFString, CFType, CFTypeID, CGPoint, CGRect, CGSize,
 };
+use objc2_foundation::NSString;
 
 use super::{
-    Frame, Names, RawNode, ReadError,
+    Area, Frame, Names, RawNode, ReadError,
     budget::Budget,
-    rules::{self, NameSource},
+    rules::{self, Inside, NameSource},
 };
 
 /// How long one question to the other app may take.
 const MESSAGE_TIMEOUT_SECONDS: f32 = 0.5;
+
+/// The apps that own Apple's icons on the right of the menu bar.
+const ICON_APPS: [&str; 2] = ["com.apple.controlcenter", "com.apple.Spotlight"];
+const DOCK: &str = "com.apple.dock";
+
+const MAX_SCREENS: usize = 16;
 
 /// `AXError` values from `AXError.h`.
 const AX_SUCCESS: i32 = 0;
@@ -50,34 +58,101 @@ unsafe extern "C" {
     fn AXValueGetTypeID() -> CFTypeID;
     /// Returns a C `Boolean`, an unsigned char that is zero for false.
     fn AXValueGetValue(value: &CFType, value_type: u32, out: *mut c_void) -> u8;
+    fn CGGetActiveDisplayList(max: u32, displays: *mut u32, count: *mut u32) -> i32;
+    fn CGDisplayBounds(display: u32) -> CGRect;
 }
 
-pub struct Window {
-    pub title: String,
-    pub root: RawNode,
+pub struct Reading {
+    /// The title of the front window, which may be empty. `None` if no window is open.
+    pub window: Option<String>,
+    /// The top element of each part that was read.
+    pub parts: Vec<(Area, RawNode)>,
+    pub screens: Vec<Frame>,
     pub truncated: bool,
 }
 
-/// Reads the focused window of the app with this process ID, or its main window.
-pub fn read_window(pid: i32) -> Result<Window, ReadError> {
+/// Reads the menu bar of the app with this process ID, Apple's menu bar icons, the Dock,
+/// and the app's focused or main window. The window goes last, because it can be long
+/// enough to use up the limits.
+pub fn read(pid: i32) -> Result<Reading, ReadError> {
     limit_message_time();
-    // SAFETY: any process ID is accepted. The function returns a new reference, which
-    // `from_raw` takes over.
-    let app = unsafe { AXUIElementCreateApplication(pid).map(|app| CFRetained::from_raw(app)) }
-        .ok_or(ReadError::NoApp)?;
-    let window = find_window(&app)?;
-
+    let app = application(pid).ok_or(ReadError::NoApp)?;
     let mut walk = Walk {
         started: Instant::now(),
         budget: Budget::default(),
+        parts: Vec::new(),
     };
-    let title = copy_attribute(&window, "AXTitle")?.and_then(string);
-    let root = walk.read(&window, 0).ok_or(ReadError::NotResponding)?;
-    Ok(Window {
-        title: title.unwrap_or_default(),
-        root,
+
+    // The app the user is in has to answer. The others are left out if they don't.
+    if let Some(bar) = copy_element(&app, "AXMenuBar")? {
+        walk.add(Area::MenuBar, &bar);
+    }
+    for bundle_id in ICON_APPS {
+        let icons = running(bundle_id).map(|app| copy_element(&app, "AXExtrasMenuBar"));
+        match icons {
+            Some(Ok(Some(icons))) => walk.add(Area::MenuBar, &icons),
+            // It has no icon in the menu bar.
+            Some(Ok(None)) => {}
+            Some(Err(_)) | None => walk.budget.missed(),
+        }
+    }
+    match running(DOCK) {
+        Some(dock) => walk.add(Area::Dock, &dock),
+        None => walk.budget.missed(),
+    }
+    let window = find_window(&app)?;
+    let mut title = None;
+    if let Some(window) = window {
+        let name = copy_attribute(&window, "AXTitle")?.and_then(string);
+        title = Some(name.unwrap_or_default());
+        walk.add(Area::Window, &window);
+    }
+
+    Ok(Reading {
+        window: title,
+        parts: walk.parts,
+        screens: screens(),
         truncated: walk.budget.truncated(),
     })
+}
+
+fn application(pid: i32) -> Option<CFRetained<CFType>> {
+    // SAFETY: any process ID is accepted. The function returns a new reference, which
+    // `from_raw` takes over.
+    unsafe { AXUIElementCreateApplication(pid).map(|app| CFRetained::from_raw(app)) }
+}
+
+/// The running app with this bundle ID.
+fn running(bundle_id: &str) -> Option<CFRetained<CFType>> {
+    let bundle_id = NSString::from_str(bundle_id);
+    let apps = NSRunningApplication::runningApplicationsWithBundleIdentifier(&bundle_id);
+    application(apps.firstObject()?.processIdentifier())
+}
+
+/// The frame of every screen in use.
+fn screens() -> Vec<Frame> {
+    let mut displays = [0; MAX_SCREENS];
+    let mut count = 0;
+    // SAFETY: `displays` has room for `MAX_SCREENS` ids, and `count` is a valid place for
+    // how many there are.
+    unsafe { CGGetActiveDisplayList(MAX_SCREENS as u32, displays.as_mut_ptr(), &mut count) };
+    let displays = displays.iter().take(count as usize);
+    displays
+        .map(|display| {
+            // SAFETY: any display ID is accepted.
+            let bounds = unsafe { CGDisplayBounds(*display) };
+            frame(bounds.origin, bounds.size)
+        })
+        .collect()
+}
+
+fn frame(position: CGPoint, size: CGSize) -> Frame {
+    Frame {
+        x: position.x,
+        y: position.y,
+        width: size.width,
+        height: size.height,
+    }
 }
 
 /// Sets the time limit for every question this process asks other apps.
@@ -91,21 +166,38 @@ fn limit_message_time() {
     }
 }
 
-fn find_window(app: &CFType) -> Result<CFRetained<CFType>, ReadError> {
+fn find_window(app: &CFType) -> Result<Option<CFRetained<CFType>>, ReadError> {
     for attribute in ["AXFocusedWindow", "AXMainWindow"] {
-        if let Some(window) = copy_attribute(app, attribute)?.filter(|value| is_element(value)) {
-            return Ok(window);
+        if let Some(window) = copy_element(app, attribute)? {
+            return Ok(Some(window));
         }
     }
-    Err(ReadError::NoWindow)
+    Ok(None)
 }
 
 struct Walk {
     started: Instant,
     budget: Budget,
+    parts: Vec<(Area, RawNode)>,
 }
 
 impl Walk {
+    /// Reads everything under the top element of one part of the screen.
+    fn add(&mut self, area: Area, top: &CFType) {
+        let root = self.read(top, 0);
+        self.parts.extend(root.map(|root| (area, root)));
+    }
+
+    /// Asks an element for its role, and nothing else, to see whether it may be read.
+    fn may_include(&mut self, inside: Inside, element: &CFType) -> bool {
+        if !self.budget.allows(0, self.started.elapsed()) {
+            return false;
+        }
+        let role = copy_attribute(element, "AXRole").ok().flatten();
+        role.and_then(string)
+            .is_some_and(|role| inside.includes(&role))
+    }
+
     /// Reads an element and everything in it that `rules` lets us look at. `None` if it was
     /// left out, because of a limit or because the app didn't answer.
     fn read(&mut self, element: &CFType, depth: usize) -> Option<RawNode> {
@@ -119,11 +211,14 @@ impl Walk {
 
         let names = read_names(element, &basics);
         let mut children = Vec::new();
-        if rules::look_inside(&basics.role, &basics.subrole)
+        let look_inside = rules::look_inside(&basics.role, &basics.subrole, basics.frame);
+        if look_inside != Inside::Nothing
             && let Ok(Some(list)) = copy_attribute(element, "AXChildren")
         {
             for child in elements(list) {
-                children.extend(self.read(&child, depth + 1));
+                if look_inside == Inside::Everything || self.may_include(look_inside, &child) {
+                    children.extend(self.read(&child, depth + 1));
+                }
             }
         }
         Some(RawNode {
@@ -161,12 +256,9 @@ impl Basics {
         let position = next().and_then(|value| point(&value));
         let size = next().and_then(|value| dimensions(&value));
         let editable = next().is_some_and(|value| is_element(&value));
-        let frame = position.zip(size).map(|(position, size)| Frame {
-            x: position.x,
-            y: position.y,
-            width: size.width,
-            height: size.height,
-        });
+        let frame = position
+            .zip(size)
+            .map(|(position, size)| frame(position, size));
         Some(Self {
             role,
             subrole,
@@ -239,6 +331,11 @@ fn copy_attribute(element: &CFType, name: &str) -> Result<Option<CFRetained<CFTy
         AX_API_DISABLED => Err(ReadError::NoPermission),
         _ => Ok(None),
     }
+}
+
+/// One attribute that holds another element.
+fn copy_element(element: &CFType, name: &str) -> Result<Option<CFRetained<CFType>>, ReadError> {
+    Ok(copy_attribute(element, name)?.filter(|value| is_element(value)))
 }
 
 /// Several attributes in one message, in the order asked. Those the element doesn't have

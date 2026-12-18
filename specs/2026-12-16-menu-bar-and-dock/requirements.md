@@ -14,7 +14,7 @@ Checked on macOS 26.5 before writing this spec:
 - **The icons on the right** belong to other processes. Apple's are in the `AXExtrasMenuBar` of `com.apple.controlcenter` and `com.apple.Spotlight`. Most are named by their description, which can include a status, such as whether Wi-Fi is connected.
 - **The Dock** is an app of its own, `com.apple.dock`, holding a list of `AXDockItem` elements: apps, minimized windows, the Trash and separators. On a full-screen Space its frame is just below the screen.
 
-Not checked yet: what macOS reports while a menu is open. The plan starts with that.
+Checked at the start of the work: an open menu has a size, and is listed inside whatever it was opened from, such as a menu's name, a Dock icon, a list or a text area. Separators are menu items with no name.
 
 ## In scope
 
@@ -25,10 +25,10 @@ Not checked yet: what macOS reports while a menu is open. The plan starts with t
 - **Result:** one list, as in phase 5, with these changes:
   - `Element` gains `area`: `window`, `menu bar`, `menu` or `dock`.
   - New roles: `menu` for a menu's name in the menu bar, `menu bar icon` for an icon on the right, and `dock icon`. Items in an open menu are `menu item`.
-  - Elements are read and listed in this order: menu bar, open menus, Dock, window. The small parts come first, so a very long window can't push them out.
-- **Closed menus are never read.** The reader asks a menu for its size, and goes no further if it has none. No item name is asked for.
+  - Elements are read and listed in this order: menu bar, Dock, window. An open menu's items come right after what it was opened from, one level deeper. The small parts come first, so a very long window can't push them out.
+- **Closed menus are never read.** The reader asks a menu for its size, and goes no further if it has none. No item name is asked for. Inside a text field only menus are looked at, because its right-click menu is listed beside the typed text.
 - **On screen:** elements outside the window are `on_screen` if they overlap a screen. A hidden Dock, or the Dock on a full-screen Space, is listed as not on screen.
-- **No window:** an app with no open window is no longer an error. The result has the menu bar and the Dock, and `window` is empty. `noWindow` is removed.
+- **No window:** an app with no open window is no longer an error. The result has the menu bar and the Dock, and `window` is `null`. `noWindow` is removed.
 - **Failures:** if the Dock or Apple's icons can't be read, the rest is still returned, with `truncated: true`. If the front app doesn't answer, the error is `notResponding`, as before.
 - **Limits:** the phase 5 limits (5,000 elements, 60 levels, 2 seconds) cover everything together.
 - **Inspector:**

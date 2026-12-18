@@ -99,7 +99,7 @@ pub fn run() {
             permission::accessibility_granted,
             permission::open_accessibility_settings,
             #[cfg(dev)]
-            screen::read_front_window
+            screen::read_screen
         ])
         .setup(|app| {
             #[cfg(dev)]
@@ -216,7 +216,7 @@ mod tests {
         assert_eq!(capability["windows"], serde_json::json!([INSPECTOR]));
         assert_eq!(
             capability["permissions"],
-            serde_json::json!(["allow-read-front-window"])
+            serde_json::json!(["allow-read-screen"])
         );
     }
 

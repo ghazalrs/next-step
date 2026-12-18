@@ -4,7 +4,7 @@ fn main() {
     let commands = &[
         "accessibility_granted",
         "open_accessibility_settings",
-        "read_front_window",
+        "read_screen",
     ];
     let attributes = tauri_build::Attributes::new()
         .app_manifest(tauri_build::AppManifest::new().commands(commands));

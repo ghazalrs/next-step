@@ -1,4 +1,5 @@
-//! Reads the window the user is working in and reduces it to a short list of elements.
+//! Reads the window the user is working in, the menu bar, open menus and the Dock, and
+//! reduces them to one short list of elements.
 //!
 //! `reader` talks to macOS and returns plain `RawNode`s. `reduce` turns those into the
 //! result, and `rules` decides what may be read and what is kept. Nothing read from the
@@ -39,6 +40,18 @@ impl Frame {
     }
 }
 
+/// Which part of the screen an element is in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Area {
+    #[serde(rename = "menu bar")]
+    MenuBar,
+    /// An open menu, wherever it was opened from.
+    Menu,
+    Dock,
+    Window,
+}
+
 /// One control or piece of visible text.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -47,19 +60,21 @@ pub struct Element {
     pub id: usize,
     /// How many listed elements it is inside.
     pub depth: usize,
+    pub area: Area,
     pub role: &'static str,
     /// Empty if the app gives it no name.
     pub label: String,
     pub frame: Frame,
-    /// False if it is scrolled out of view.
+    /// False if it is scrolled out of view, or off the screen like a hidden Dock.
     pub on_screen: bool,
 }
 
-/// What is in the front window, in the order the app lists it.
+/// What is in the menu bar, the Dock and the front window, in that order.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ScreenTree {
     pub app: String,
-    pub window: String,
+    /// The title of the front window. `None` if no window is open.
+    pub window: Option<String>,
     pub elements: Vec<Element>,
     /// True if a limit was reached, so some elements are missing.
     pub truncated: bool,
@@ -95,32 +110,32 @@ struct Names {
 pub enum ReadError {
     NoPermission,
     NoApp,
-    NoWindow,
     NotResponding,
 }
 
-/// Reads the front window of the last app the user was in, other than Next Step.
+/// Reads the menu bar, the Dock and the front window of the last app the user was in, other
+/// than Next Step.
 ///
 /// Runs off the main thread, because the other app may be slow to answer.
 #[tauri::command(async)]
-pub fn read_front_window() -> Result<ScreenTree, ReadError> {
+pub fn read_screen() -> Result<ScreenTree, ReadError> {
     if !crate::permission::accessibility_granted() {
         return Err(ReadError::NoPermission);
     }
     let app = crate::front_app::remembered().ok_or(ReadError::NoApp)?;
     #[cfg(target_os = "macos")]
     {
-        let window = reader::read_window(app.pid)?;
+        let reading = reader::read(app.pid)?;
         Ok(ScreenTree {
             app: app.name,
-            window: window.title,
-            elements: reduce::reduce(&window.root),
-            truncated: window.truncated,
+            window: reading.window,
+            elements: reduce::reduce(&reading.parts, &reading.screens),
+            truncated: reading.truncated,
         })
     }
     #[cfg(not(target_os = "macos"))]
     {
         let _ = app;
-        Err(ReadError::NoWindow)
+        Err(ReadError::NoApp)
     }
 }
