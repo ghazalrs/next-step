@@ -170,7 +170,7 @@ npm install
 npm run tauri dev
 ```
 
-This also opens the **inspector**, a developer's window that isn't in release builds. Use another app, then press **Refresh** to list the controls and text that Next Step reads from that app's front window. It needs the Accessibility permission (see below). What people type in text fields is never read.
+This also opens the **inspector**, a developer's window that isn't in release builds. Use another app, then press **Refresh** to list what Next Step reads: the app's menus and front window, Apple's menu bar icons and the Dock. To include an open menu, press **Refresh in 3 seconds** and open the menu before it reads. It needs the Accessibility permission (see below). What people type in text fields is never read.
 
 ### Checks
 

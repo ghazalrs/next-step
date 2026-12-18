@@ -1,6 +1,8 @@
 //! What each kind of element is called, what may be read from it, and whether to look
 //! inside it. All decisions about what is read from the screen are here.
 
+use super::Frame;
+
 /// A text that can be read from an element to name it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NameSource {
@@ -33,6 +35,10 @@ pub fn plain_role(role: &str, subrole: &str) -> Option<&'static str> {
         ("AXPopUpButton", _) => "pop-up button",
         ("AXMenuButton", _) => "menu button",
         ("AXMenuItem", _) => "menu item",
+        ("AXMenuBarItem", "AXMenuExtra") => "menu bar icon",
+        ("AXMenuBarItem", _) => "menu",
+        ("AXDockItem", "AXSeparatorDockItem") => return None,
+        ("AXDockItem", _) => "dock icon",
         ("AXSlider", _) => "slider",
         ("AXIncrementor", _) => "stepper",
         ("AXColorWell", _) => "colour well",
@@ -55,8 +61,38 @@ pub fn is_text_entry(role: &str, subrole: &str) -> bool {
     ) || matches!(subrole, "AXSecureTextField" | "AXSearchField")
 }
 
-/// Whether to look at the elements inside this one.
-pub fn look_inside(role: &str, subrole: &str) -> bool {
+/// Which of the elements inside another one may be looked at.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Inside {
+    Everything,
+    /// Only menus. A right-click menu in a text field is listed inside that field, beside
+    /// the typed text.
+    Menus,
+    Nothing,
+}
+
+impl Inside {
+    /// Whether an element with this role may be looked at.
+    pub fn includes(self, role: &str) -> bool {
+        match self {
+            Inside::Everything => true,
+            Inside::Menus => role == MENU,
+            Inside::Nothing => false,
+        }
+    }
+}
+
+pub const MENU: &str = "AXMenu";
+
+/// Which of the elements inside this one to look at. A menu without a size is closed, and
+/// its items, such as recent files, are never read.
+pub fn look_inside(role: &str, subrole: &str, frame: Option<Frame>) -> Inside {
+    if is_text_entry(role, subrole) {
+        return Inside::Menus;
+    }
+    if role == MENU && frame.is_none_or(|frame| frame.is_empty()) {
+        return Inside::Nothing;
+    }
     let decoration = matches!(
         role,
         "AXStaticText"
@@ -67,7 +103,11 @@ pub fn look_inside(role: &str, subrole: &str) -> bool {
             // A table lists its cells under both its rows and its columns.
             | "AXColumn"
     );
-    !decoration && !is_text_entry(role, subrole)
+    if decoration {
+        Inside::Nothing
+    } else {
+        Inside::Everything
+    }
 }
 
 /// Whether an element can be named by the text inside it.
@@ -116,9 +156,17 @@ pub fn names_to_read(role: &str, subrole: &str, editable: bool) -> &'static [Nam
 #[cfg(test)]
 mod tests {
     use super::{
+        Frame, Inside, MENU,
         NameSource::{self, Text},
         look_inside, names_to_read, plain_role,
     };
+
+    const SOMEWHERE: Option<Frame> = Some(Frame {
+        x: 10.0,
+        y: 10.0,
+        width: 80.0,
+        height: 20.0,
+    });
 
     /// Everything a user can type in, as (role, subrole).
     const TEXT_ENTRIES: [(&str, &str); 8] = [
@@ -147,7 +195,10 @@ mod tests {
     #[test]
     fn typed_text_is_never_reached() {
         for (role, subrole) in TEXT_ENTRIES {
-            assert!(!look_inside(role, subrole), "{role} {subrole}");
+            let inside = look_inside(role, subrole, SOMEWHERE);
+            assert!(!inside.includes("AXStaticText"), "{role} {subrole}");
+            assert!(!inside.includes("AXGroup"), "{role} {subrole}");
+            assert!(inside.includes(MENU), "{role} {subrole}");
         }
         assert!(names_to_read("AXStaticText", "", true).is_empty());
         assert!(names_to_read("AXStaticText", "AXSecureTextField", false).is_empty());
@@ -158,15 +209,31 @@ mod tests {
         for role in ["AXGroup", "AXScrollArea", "AXCell", "AXWebArea", "AXWindow"] {
             assert_eq!(plain_role(role, ""), None, "{role}");
             assert!(names_to_read(role, "", false).is_empty(), "{role}");
-            assert!(look_inside(role, ""), "{role}");
+            let inside = look_inside(role, "", SOMEWHERE);
+            assert_eq!(inside, Inside::Everything, "{role}");
         }
+    }
+
+    #[test]
+    fn only_open_menus_are_looked_into() {
+        let closed = Frame {
+            x: 0.0,
+            y: 982.0,
+            width: 0.0,
+            height: 0.0,
+        };
+        assert_eq!(look_inside(MENU, "", SOMEWHERE), Inside::Everything);
+        assert_eq!(look_inside(MENU, "", Some(closed)), Inside::Nothing);
+        assert_eq!(look_inside(MENU, "", None), Inside::Nothing);
+        assert!(names_to_read(MENU, "", false).is_empty());
     }
 
     #[test]
     fn decoration_and_repeated_columns_are_not_looked_into() {
         for role in ["AXScrollBar", "AXSplitter", "AXColumn"] {
             assert_eq!(plain_role(role, ""), None, "{role}");
-            assert!(!look_inside(role, ""), "{role}");
+            let inside = look_inside(role, "", SOMEWHERE);
+            assert_eq!(inside, Inside::Nothing, "{role}");
         }
     }
 
@@ -184,6 +251,10 @@ mod tests {
             ("AXPopUpButton", "", "pop-up button"),
             ("AXMenuButton", "", "menu button"),
             ("AXMenuItem", "", "menu item"),
+            ("AXMenuBarItem", "", "menu"),
+            ("AXMenuBarItem", "AXMenuExtra", "menu bar icon"),
+            ("AXDockItem", "AXApplicationDockItem", "dock icon"),
+            ("AXDockItem", "AXTrashDockItem", "dock icon"),
             ("AXSlider", "", "slider"),
             ("AXLink", "", "link"),
             ("AXRow", "AXOutlineRow", "row"),

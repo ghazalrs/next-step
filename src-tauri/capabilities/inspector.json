@@ -3,5 +3,5 @@
   "identifier": "inspector",
   "description": "Capability for the developer's inspector window, which only exists in `npm run tauri dev`.",
   "windows": ["inspector"],
-  "permissions": ["allow-read-front-window"]
+  "permissions": ["allow-read-screen"]
 }

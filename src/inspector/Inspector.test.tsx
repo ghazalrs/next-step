@@ -1,8 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
-import { render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Inspector } from "./Inspector";
 import type { ScreenTree } from "./screen";
 
@@ -17,6 +17,7 @@ const TREE: ScreenTree = {
     {
       id: 1,
       depth: 0,
+      area: "menu",
       role: "row",
       label: "Tulips",
       frame: { x: 20.4, y: 40, width: 195, height: 30 },
@@ -25,6 +26,7 @@ const TREE: ScreenTree = {
     {
       id: 2,
       depth: 1,
+      area: "window",
       role: "switch",
       label: "",
       frame: { x: 180, y: 45, width: 36, height: 16 },
@@ -58,7 +60,7 @@ describe("Inspector", () => {
   it("shows the app, the window and every element", async () => {
     await refresh();
 
-    expect(invoke).toHaveBeenCalledExactlyOnceWith("read_front_window");
+    expect(invoke).toHaveBeenCalledExactlyOnceWith("read_screen");
     expect(status()).toMatch(
       /^Example App · Garden plans · 2 elements · \d+ ms$/,
     );
@@ -67,15 +69,32 @@ describe("Inspector", () => {
       within(element)
         .getAllByRole("cell")
         .map((cell) => cell.textContent);
-    expect(cells(row!)).toEqual(["1", "row", "Tulips", "20, 40, 195 × 30"]);
+    expect(cells(row!)).toEqual([
+      "1",
+      "menu",
+      "row",
+      "Tulips",
+      "20, 40, 195 × 30",
+    ]);
     expect(cells(toggle!)).toEqual([
       "2",
+      "window",
       "switch",
       "no label",
-      "180, 45, 36 × 16 (scrolled out)",
+      "180, 45, 36 × 16 (not on screen)",
     ]);
-    expect(row).not.toHaveClass("scrolled-out");
-    expect(toggle).toHaveClass("scrolled-out");
+    expect(row).not.toHaveClass("off-screen");
+    expect(toggle).toHaveClass("off-screen");
+  });
+
+  it("says when no window is open, or the window has no title", async () => {
+    vi.mocked(invoke).mockResolvedValue({ ...TREE, window: null });
+    const { user } = await refresh();
+    expect(status()).toContain("Example App · No open window · 2 elements");
+
+    vi.mocked(invoke).mockResolvedValue({ ...TREE, window: "" });
+    await user.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(status()).toContain("Example App · Untitled window · 2 elements");
   });
 
   it("says when the result was cut short", async () => {
@@ -88,7 +107,6 @@ describe("Inspector", () => {
   it.each([
     ["noPermission", "Accessibility permission"],
     ["noApp", "No app to read yet"],
-    ["noWindow", "no open window"],
     ["notResponding", "isn't responding"],
     ["something else", "Reading failed: something else"],
   ])("explains the error %s, and drops the old result", async (error, text) => {
@@ -100,6 +118,46 @@ describe("Inspector", () => {
     expect(status()).toContain(text);
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Refresh" })).toBeEnabled();
+  });
+
+  describe("Refresh in 3 seconds", () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+
+    const buttons = () => screen.getAllByRole("button");
+    const later = () =>
+      screen.getByRole("button", { name: "Refresh in 3 seconds" });
+
+    it("waits, then reads once, with both buttons off until it's done", async () => {
+      let finish: (tree: ScreenTree) => void = () => {};
+      vi.mocked(invoke).mockReturnValue(
+        new Promise<ScreenTree>((resolve) => (finish = resolve)),
+      );
+      render(<Inspector />);
+
+      fireEvent.click(later());
+      expect(status()).toContain("Open a menu now");
+      act(() => void vi.advanceTimersByTime(2999));
+      expect(invoke).not.toHaveBeenCalled();
+      expect(buttons()).toHaveLength(2);
+      for (const button of buttons()) expect(button).toBeDisabled();
+
+      act(() => void vi.advanceTimersByTime(1));
+      expect(invoke).toHaveBeenCalledExactlyOnceWith("read_screen");
+      for (const button of buttons()) expect(button).toBeDisabled();
+
+      await act(async () => finish(TREE));
+      expect(status()).toContain("Garden plans");
+      for (const button of buttons()) expect(button).toBeEnabled();
+    });
+
+    it("reads nothing if the inspector closes first", () => {
+      const view = render(<Inspector />);
+      fireEvent.click(later());
+      view.unmount();
+      vi.advanceTimersByTime(5000);
+      expect(invoke).not.toHaveBeenCalled();
+    });
   });
 
   it("has no accessibility violations", async () => {
