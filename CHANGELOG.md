@@ -2,6 +2,13 @@
 
 All notable changes to this project, newest first.
 
+## 2026-12-17
+
+- Next Step can now also read the front app's menu bar, any open menu, Apple's menu bar icons and the Dock (phase 5b), in the same form as the front window, and marks each element with where it is. Open menus are read wherever they appear, including submenus and right-click menus in Finder, TextEdit and the Dock. Closed menus are never looked into, and text fields are only looked into for an open menu, so typed text still isn't read. The menu bar and Dock are read before the window, so they stay complete when a large page is cut short. Tests cover the new areas, closed menus and what's marked as on screen.
+- The inspector now shows each element's area, says when there's no open window, and has a "Refresh in 3 seconds" button so a menu can be opened before the reading.
+- Recorded what's still missing in the phase 5b results: the hidden menu bar in full screen is still marked as on screen, apps like VS Code give nothing from their window, and minimized window titles in the Dock can be personal.
+- Added phase 5c to the roadmap: reading the panels that open from Apple's menu bar icons, such as the Wi-Fi list.
+
 ## 2026-12-16
 
 - Added the Accessibility permission step (phase 4). When the user presses Start without the permission, the strip explains why it's needed, and "Open Settings" opens the Accessibility list in System Settings with Next Step in it. Once the user turns it on, the strip carries on by itself with the goal they typed. Tests cover the new state, the checks and which window may use them.
